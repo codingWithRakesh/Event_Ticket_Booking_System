@@ -1,0 +1,28 @@
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import { env } from "./config/env.js";
+import { auth } from "./modules/auth/auth.routes.js";
+import { otp } from "./modules/otp/otp.routes.js";
+import { users } from "./modules/users/user.routes.js";
+import { events } from "./modules/events/event.routes.js";
+import { bookings } from "./modules/bookings/booking.routes.js";
+import { handleError } from "./middleware/error.middleware.js";
+import { ApiError } from "./utils/apiError.js";
+import { respond } from "./utils/response.js";
+
+export const app = express();
+app.use(
+  helmet(),
+  cors({ origin: env.CLIENT_URL }),
+  express.json({ limit: "32kb" }),
+);
+app.get("/", (_req, res) => respond(res, { status: "ok" }));
+app.use("/api/auth", auth, otp);
+app.use("/api/users", users);
+app.use("/api/events", events);
+app.use("/api", bookings);
+app.use(() => {
+  throw new ApiError(404, "Route not found");
+});
+app.use(handleError);

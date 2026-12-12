@@ -1,0 +1,23 @@
+import pg from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { testNamespace } from "./load.js";
+import { postgresOptions } from "./connections.js";
+import * as schema from "../database/schema.js";
+
+export function createDatabase(direct = false) {
+  const config = postgresOptions(
+    process.env.DATABASE_URL,
+    direct || !!testNamespace,
+  );
+  if (testNamespace) {
+    config.options = "-c search_path=" + testNamespace;
+    config.max = 5;
+  }
+  const pool = new pg.Pool(config);
+  pool.on("error", () => console.error("Idle PostgreSQL connection failed"));
+  return drizzle(pool, { schema });
+}
+
+export const db = createDatabase();
+export const transaction = db.transaction.bind(db);
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

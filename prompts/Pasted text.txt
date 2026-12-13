@@ -1,0 +1,1162 @@
+# Build a Production-Ready Event Ticket Booking System
+
+Act as a senior backend engineer. Build a complete, production-ready Event Ticket Booking System inside my existing TypeScript project.
+
+Do not just provide examples or pseudocode. Implement the actual project with proper architecture, database migrations, APIs, services, repositories, queues, workers, validation, error handling, and tests.
+
+Before writing code:
+1. Inspect my existing project and understand its current structure.
+2. Check the installed dependencies and existing TypeScript configuration.
+3. Preserve useful existing code instead of unnecessarily replacing it.
+4. Install any missing dependencies.
+5. Build the application incrementally, ensuring that the code compiles and works.
+
+---
+
+# 1. Technology Stack
+
+Use the following technologies:
+
+- Node.js
+- Express.js
+- TypeScript
+- PostgreSQL
+- Redis
+- BullMQ for background jobs
+- JWT for authentication
+- bcrypt for password hashing
+- Nodemailer for sending emails
+- Zod for request validation
+- Socket.IO (optional, only if useful for booking status updates)
+- Jest or Vitest for testing
+- Supertest for API integration testing
+
+Use PostgreSQL as the primary database and Redis for queues, OTP expiration, and other temporary data.
+
+Use TypeScript throughout the project. Use `.ts` files instead of `.js` files, including workers, migrations' supporting scripts, and configuration files where applicable. SQL migration files should remain `.sql`.
+
+---
+
+# 2. Required Folder Structure
+
+Follow this modular folder structure. You may add additional files when necessary, but keep the controller, service, repository, and route separation.
+
+event-ticket-booking/
+│
+├── src/
+│   │
+│   ├── config/
+│   │   ├── database.ts
+│   │   ├── redis.ts
+│   │   ├── mail.ts
+│   │   └── env.ts
+│   │
+│   ├── modules/
+│   │   │
+│   │   ├── auth/
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.service.ts
+│   │   │   ├── auth.repository.ts
+│   │   │   └── auth.routes.ts
+│   │   │
+│   │   ├── users/
+│   │   │   ├── user.controller.ts
+│   │   │   ├── user.service.ts
+│   │   │   ├── user.repository.ts
+│   │   │   └── user.routes.ts
+│   │   │
+│   │   ├── events/
+│   │   │   ├── event.controller.ts
+│   │   │   ├── event.service.ts
+│   │   │   ├── event.repository.ts
+│   │   │   └── event.routes.ts
+│   │   │
+│   │   ├── bookings/
+│   │   │   ├── booking.controller.ts
+│   │   │   ├── booking.service.ts
+│   │   │   ├── booking.repository.ts
+│   │   │   └── booking.routes.ts
+│   │   │
+│   │   ├── otp/
+│   │   │   ├── otp.controller.ts
+│   │   │   ├── otp.service.ts
+│   │   │   ├── otp.repository.ts
+│   │   │   └── otp.routes.ts
+│   │   │
+│   │   └── email/
+│   │       ├── email.controller.ts
+│   │       ├── email.service.ts
+│   │       ├── email.repository.ts
+│   │       ├── email.queue.ts
+│   │       ├── email.worker.ts
+│   │       │
+│   │       └── templates/
+│   │           ├── otp.template.ts
+│   │           ├── booking-request.template.ts
+│   │           ├── booking-confirmation.template.ts
+│   │           └── booking-cancellation.template.ts
+│   │
+│   ├── queues/
+│   │   ├── booking.queue.ts
+│   │   └── email.queue.ts
+│   │
+│   ├── workers/
+│   │   ├── booking.worker.ts
+│   │   ├── email.worker.ts
+│   │   └── outbox.worker.ts
+│   │
+│   ├── middleware/
+│   │   ├── auth.middleware.ts
+│   │   ├── role.middleware.ts
+│   │   ├── validation.middleware.ts
+│   │   ├── rate-limit.middleware.ts
+│   │   └── error.middleware.ts
+│   │
+│   ├── database/
+│   │   ├── migrations/
+│   │   │   ├── 001_create_users.sql
+│   │   │   ├── 002_create_events.sql
+│   │   │   ├── 003_create_bookings.sql
+│   │   │   ├── 004_create_booking_requests.sql
+│   │   │   ├── 005_create_booking_events.sql
+│   │   │   └── 006_create_outbox.sql
+│   │   │
+│   │   └── seeds/
+│   │       └── admin.seed.ts
+│   │
+│   ├── utils/
+│   │   ├── asyncHandler.ts
+│   │   ├── ApiResponse.ts
+│   │   ├── ApiError.ts
+│   │   ├── generateOTP.ts
+│   │   ├── generateToken.ts
+│   │   └── response.ts
+│   │
+│   ├── app.ts
+│   └── server.ts
+│
+├── tests/
+│   ├── unit/
+│   │   ├── auth.test.ts
+│   │   ├── otp.test.ts
+│   │   ├── booking.test.ts
+│   │   └── event.test.ts
+│   │
+│   ├── integration/
+│   │   ├── auth.integration.test.ts
+│   │   ├── email.integration.test.ts
+│   │   └── booking.integration.test.ts
+│   │
+│   └── concurrency/
+│       └── booking-concurrency.test.ts
+│
+├── .env
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── README.md
+
+---
+
+# 3. Utility Functions: Mandatory
+
+I already have the following utility functions in my `src/utils` folder.
+
+Use these utilities throughout the entire application. Do not create a separate response-handling system or duplicate their functionality.
+
+## asyncHandler.ts
+
+```typescript
+import { Request, Response, NextFunction } from "express";
+
+type AsyncRequestHandler = (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => Promise<any>;
+
+const asyncHandler = (reqHandler: AsyncRequestHandler) => {
+    return (req: Request, res: Response, next: NextFunction) => {
+        Promise.resolve(reqHandler(req, res, next)).catch((err) => next(err));
+    };
+};
+
+export { asyncHandler };
+```
+
+## ApiResponse.ts
+
+```typescript
+class ApiResponse<T = any> {
+    statusCode: number;
+    data: T;
+    message: string;
+    success: boolean;
+
+    constructor(
+        statusCode: number,
+        data: T,
+        message: string = "success"
+    ) {
+        this.statusCode = statusCode;
+        this.data = data;
+        this.message = message;
+        this.success = statusCode < 400;
+    }
+}
+
+export { ApiResponse };
+```
+
+## ApiError.ts
+
+```typescript
+class ApiError extends Error {
+    statusCode: number;
+    data: null;
+    success: boolean;
+    errors: unknown[];
+
+    constructor(
+        statusCode: number,
+        message: string = "Something went wrong",
+        errors: unknown[] = [],
+        stack: string = ""
+    ) {
+        super(message);
+
+        this.statusCode = statusCode;
+        this.data = null;
+        this.message = message;
+        this.success = false;
+        this.errors = errors;
+
+        if (stack) {
+            this.stack = stack;
+        } else {
+            Error.captureStackTrace(this, this.constructor);
+        }
+    }
+}
+
+export { ApiError };
+```
+
+### Rules for using these utilities
+
+1. Every asynchronous controller must use `asyncHandler`.
+2. Every successful API response must use `ApiResponse`.
+3. Every application error must use `ApiError`.
+4. The global error middleware must handle `ApiError` and unexpected errors.
+5. Do not write repetitive try/catch blocks in controllers when `asyncHandler` can handle rejected promises.
+6. Controllers should remain thin. Business logic belongs in services.
+7. Repositories should handle database operations.
+8. Services should throw `ApiError` when business rules fail.
+
+Example controller:
+
+```typescript
+import { Request, Response } from "express";
+import { asyncHandler } from "../../utils/asyncHandler";
+import { ApiResponse } from "../../utils/ApiResponse";
+
+const exampleController = asyncHandler(
+    async (req: Request, res: Response) => {
+        const result = await someService();
+
+        res.status(200).json(
+            new ApiResponse(200, result, "Operation successful")
+        );
+    }
+);
+
+export { exampleController };
+```
+
+Follow this pattern for all controllers.
+
+---
+
+# 4. Authentication System
+
+Build a complete authentication system supporting two roles:
+
+- USER
+- ADMIN
+
+Use one common `users` table.
+
+## User registration
+
+Create:
+
+POST `/api/auth/register`
+
+Fields:
+- name
+- email
+- password
+
+Requirements:
+- Validate all input fields.
+- Check whether the email already exists.
+- Hash passwords using bcrypt.
+- Always assign the USER role during public registration.
+- Never allow users to submit their own ADMIN role.
+- Set `email_verified` to false initially.
+- Generate an email OTP after registration.
+- Send the OTP using the email queue.
+- Do not allow unverified users to log in.
+
+## Login
+
+Create:
+
+POST `/api/auth/login`
+
+Fields:
+- email
+- password
+
+Requirements:
+- Find the user by email.
+- Compare the password using bcrypt.
+- Check email verification.
+- Generate a JWT access token.
+- Return the token and safe user information.
+- Never return the password hash.
+
+Use a common login API for USER and ADMIN.
+
+## Admin authentication
+
+Do not create a public admin registration API.
+
+Create a secure admin seed script:
+
+`src/database/seeds/admin.seed.ts`
+
+It should:
+- Read admin name, email, and password from environment variables.
+- Hash the admin password using bcrypt.
+- Create an ADMIN account.
+- Avoid creating duplicate admin accounts.
+- Never hardcode admin credentials.
+
+Both USER and ADMIN must log in through the same login endpoint.
+
+## JWT authentication middleware
+
+Create `auth.middleware.ts`.
+
+Requirements:
+- Verify JWT.
+- Extract the user ID.
+- Load the current user from PostgreSQL.
+- Reject missing, invalid, expired, or revoked/disabled-user access.
+- Attach safe authenticated user information to the Express request.
+- Properly extend the Express Request type using TypeScript declaration merging.
+
+Prefer loading the current role from the database instead of trusting a role claim in an old JWT.
+
+## Role middleware
+
+Create `role.middleware.ts`.
+
+Support:
+
+```typescript
+authorizeRoles("ADMIN")
+authorizeRoles("USER")
+authorizeRoles("ADMIN", "USER")
+```
+
+Only ADMIN can:
+- Create events.
+- Update events.
+- Delete events.
+- View administrative booking information.
+
+USER can:
+- Browse events.
+- Book tickets.
+- View their own bookings.
+- Cancel their eligible bookings.
+
+---
+
+# 5. Email OTP Verification
+
+Implement a complete email OTP verification system.
+
+Endpoints:
+
+- POST `/api/auth/register`
+- POST `/api/auth/verify-email`
+- POST `/api/auth/resend-otp`
+
+OTP requirements:
+- Generate a cryptographically secure six-digit OTP.
+- OTP expires after five minutes.
+- Maximum five verification attempts per OTP.
+- Resend cooldown of 60 seconds.
+- Invalidate the previous OTP when a new one is issued.
+- Prevent brute-force attempts.
+- Do not store raw OTP values in PostgreSQL.
+- Store a secure HMAC hash of the OTP in Redis with an expiration time.
+- Use atomic Redis operations for attempt counting and verification where appropriate.
+- Use environment secrets for OTP hashing.
+- Never expose OTP values in API responses or application logs.
+
+Email verification should update `email_verified = true` in PostgreSQL.
+
+Use rate limiting for registration, OTP verification, and OTP resend endpoints.
+
+---
+
+# 6. Nodemailer Email System
+
+Implement email sending using Nodemailer.
+
+Create a reusable mail transporter in:
+
+`src/config/mail.ts`
+
+Read SMTP credentials from environment variables.
+
+Create reusable email services and HTML templates.
+
+Email types:
+
+1. OTP verification email.
+2. Booking request received email.
+3. Booking confirmation email.
+4. Booking cancellation email.
+
+Use these templates:
+
+- otp.template.ts
+- booking-request.template.ts
+- booking-confirmation.template.ts
+- booking-cancellation.template.ts
+
+Requirements:
+- Use clean, responsive HTML email templates.
+- Escape user-provided values inserted into HTML.
+- Keep email sending out of HTTP request handlers.
+- Use BullMQ for background email processing.
+- Add retry attempts and exponential backoff.
+- Log failed jobs safely without exposing OTPs or credentials.
+- Do not send duplicate confirmation emails for the same booking event.
+
+The email worker must run independently from the Express API process.
+
+For local development, document how to configure Gmail SMTP using a Gmail App Password. Never put real SMTP credentials in source code.
+
+---
+
+# 7. Event Management
+
+Only ADMIN can manage events.
+
+Create these APIs:
+
+### Create event
+
+POST `/api/events`
+
+Example fields:
+
+```json
+{
+    "title": "Tech Conference 2027",
+    "description": "A developer conference",
+    "venue": "Kolkata",
+    "event_date": "2027-05-20T10:00:00.000Z",
+    "total_tickets": 500,
+    "ticket_price": 499
+}
+```
+
+### Other event APIs
+
+- GET `/api/events`
+- GET `/api/events/:id`
+- GET `/api/events/search`
+- PUT `/api/events/:id`
+- DELETE `/api/events/:id`
+
+Requirements:
+- Public users can browse available events.
+- Only ADMIN can create, update, or delete events.
+- Add pagination.
+- Add search by event title and venue.
+- Validate dates, prices, and ticket quantities.
+- Prevent deletion of events with existing confirmed bookings unless a proper cancellation/refund policy is implemented.
+- Prevent changing inventory below the number of tickets already sold.
+- Store event dates consistently in UTC.
+- Reject bookings for past or cancelled events.
+
+Use PostgreSQL for all event data.
+
+---
+
+# 8. Database Design
+
+Use PostgreSQL with proper relational database design.
+
+Create SQL migration files for these tables.
+
+## users
+
+Suggested fields:
+
+- id UUID PRIMARY KEY
+- name
+- email UNIQUE
+- password_hash
+- role ENUM or CHECK constraint: USER / ADMIN
+- email_verified BOOLEAN DEFAULT FALSE
+- is_active BOOLEAN DEFAULT TRUE
+- created_at
+- updated_at
+
+## events
+
+Suggested fields:
+
+- id UUID PRIMARY KEY
+- title
+- description
+- venue
+- event_date
+- total_tickets
+- available_tickets
+- ticket_price
+- status
+- created_by (FK users)
+- created_at
+- updated_at
+
+## bookings
+
+Suggested fields:
+
+- id UUID PRIMARY KEY
+- user_id (FK users)
+- event_id (FK events)
+- quantity
+- total_amount
+- status (PENDING, CONFIRMED, CANCELLED, FAILED)
+- created_at
+- updated_at
+
+## booking_requests
+
+Store booking requests that have been submitted but are waiting to be processed.
+
+Suggested fields:
+
+- id UUID PRIMARY KEY
+- user_id
+- event_id
+- quantity
+- idempotency_key
+- status (QUEUED, PROCESSING, COMPLETED, FAILED)
+- booking_id nullable
+- failure_reason nullable
+- created_at
+- updated_at
+
+Add a unique constraint for idempotency per user.
+
+## booking_events
+
+Store important booking events for reliable email delivery and auditing.
+
+Suggested fields:
+
+- id UUID PRIMARY KEY
+- booking_id
+- event_type
+- payload JSONB
+- created_at
+
+## outbox
+
+Use an outbox table for reliable background job dispatch.
+
+Suggested fields:
+
+- id UUID PRIMARY KEY
+- event_type
+- payload JSONB
+- processed_at nullable
+- created_at
+
+Add:
+- Foreign keys.
+- Appropriate indexes.
+- Unique constraints.
+- Check constraints.
+- Correct numeric types for monetary values.
+- Proper timestamps.
+- Database transaction support.
+
+Use migrations that can be safely executed and tracked. Do not recreate tables on every server startup.
+
+---
+
+# 9. Ticket Booking System
+
+This is the most important part of the application.
+
+The system must handle multiple users trying to book tickets for the same event simultaneously.
+
+Example:
+
+An event has only 10 tickets available.
+
+At the same time, 100 users send booking requests.
+
+The system must never sell more than 10 tickets.
+
+## Booking API
+
+Create:
+
+POST `/api/events/:eventId/book`
+
+Authenticated USER only.
+
+Example request:
+
+```json
+{
+    "quantity": 2
+}
+```
+
+Requirements:
+
+1. Validate the user and event.
+2. Validate the quantity.
+3. Require an Idempotency-Key header.
+4. Create a booking request in PostgreSQL.
+5. Return an accepted response with the booking request ID.
+6. Add the request to the BullMQ booking queue.
+7. Send a booking-request-received email asynchronously.
+8. Let the booking worker process the request.
+
+Example accepted response:
+
+```json
+{
+    "success": true,
+    "message": "Your booking request has been received",
+    "data": {
+        "bookingRequestId": "uuid",
+        "status": "QUEUED"
+    }
+}
+```
+
+Use HTTP 202 Accepted.
+
+## Booking queue
+
+Create `src/queues/booking.queue.ts`.
+
+Use BullMQ and Redis.
+
+Requirements:
+- Add booking requests to a queue.
+- Use stable job IDs to avoid duplicate jobs.
+- Configure retries and exponential backoff.
+- Handle failed jobs.
+- Keep queue configuration reusable.
+- Do not rely on the queue alone for inventory correctness.
+
+## Booking worker
+
+Create `src/workers/booking.worker.ts`.
+
+Requirements:
+- Process booking requests sequentially using BullMQ worker concurrency set to 1 initially.
+- Load the booking request.
+- Verify that it has not already been processed.
+- Verify that the event is still valid.
+- Use a PostgreSQL transaction.
+- Lock the event row using `SELECT ... FOR UPDATE`.
+- Check available tickets inside the transaction.
+- If enough tickets are available, decrease inventory.
+- Create a CONFIRMED booking.
+- Update the booking request to COMPLETED.
+- Record the booking event and outbox notification in the same transaction.
+- Commit the transaction.
+- If tickets are unavailable, mark the request FAILED with a meaningful reason.
+- Never decrement inventory outside the transaction.
+- Make processing idempotent so a retried job cannot create a second booking or deduct inventory twice.
+
+IMPORTANT:
+
+Even though the BullMQ worker processes jobs sequentially, PostgreSQL transactions and row-level locks must provide the final protection against overselling, including when multiple worker processes run.
+
+Queue order is processing order, not a guarantee of exact network arrival order.
+
+## Booking status API
+
+Create:
+
+GET `/api/bookings/requests/:requestId`
+
+Users can view the status of their own booking request.
+
+Possible statuses:
+- QUEUED
+- PROCESSING
+- COMPLETED
+- FAILED
+
+Do not allow users to access other users' booking requests.
+
+## User booking APIs
+
+Create:
+
+- GET `/api/bookings/me`
+- GET `/api/bookings/:bookingId`
+
+Users can only see their own bookings.
+
+Admins may access administrative booking information through separate authorized routes.
+
+---
+
+# 10. Booking Cancellation
+
+Create:
+
+POST `/api/bookings/:bookingId/cancel`
+
+Requirements:
+
+- Only the booking owner or an authorized ADMIN can cancel.
+- Only CONFIRMED bookings can be cancelled.
+- Reject cancellation after the event has started.
+- Use a PostgreSQL transaction.
+- Lock the booking row using `SELECT ... FOR UPDATE`.
+- Verify the booking status again inside the transaction.
+- Update the booking status to CANCELLED.
+- Restore the event's available ticket count atomically.
+- Record the cancellation event and an email outbox event in the same transaction.
+- Ensure repeated cancellation requests cannot restore tickets twice.
+- Send a cancellation email asynchronously after the transaction commits.
+
+Do not implement fake payment refunds. Keep the payment system separate unless a real payment integration is explicitly added later.
+
+---
+
+# 11. Email Queue and Outbox Worker
+
+Create:
+
+- `src/queues/email.queue.ts`
+- `src/workers/email.worker.ts`
+- `src/workers/outbox.worker.ts`
+
+Requirements:
+
+1. Database transactions should create outbox records for important events.
+2. The outbox worker should find unprocessed records.
+3. It should enqueue the corresponding email jobs.
+4. It should mark outbox records as processed only after successful enqueueing.
+5. Make dispatch idempotent to avoid duplicate notifications.
+6. Email jobs should have retry and backoff configuration.
+7. Email failures must not undo successful bookings.
+8. A booking confirmation email must only be generated for a successfully confirmed booking.
+9. A booking cancellation email must only be generated after successful cancellation.
+
+Use independent workers for booking and email processing.
+
+Document how to start the API and each worker.
+
+---
+
+# 12. API Routes
+
+Implement the following routes.
+
+## Authentication
+
+- POST `/api/auth/register`
+- POST `/api/auth/verify-email`
+- POST `/api/auth/resend-otp`
+- POST `/api/auth/login`
+
+## Users
+
+- GET `/api/users/me`
+- PATCH `/api/users/me`
+
+## Events
+
+- GET `/api/events`
+- GET `/api/events/:id`
+- GET `/api/events/search`
+- POST `/api/events` (ADMIN)
+- PUT `/api/events/:id` (ADMIN)
+- DELETE `/api/events/:id` (ADMIN)
+
+## Bookings
+
+- POST `/api/events/:eventId/book`
+- GET `/api/bookings/me`
+- GET `/api/bookings/:bookingId`
+- GET `/api/bookings/requests/:requestId`
+- POST `/api/bookings/:bookingId/cancel`
+
+Add appropriate authentication, role authorization, validation, and error handling to every route.
+
+---
+
+# 13. Security Requirements
+
+Implement these security measures:
+
+- bcrypt password hashing.
+- JWT verification.
+- Short-lived access tokens.
+- Never trust client-submitted roles.
+- Never expose password hashes.
+- Input validation using Zod.
+- Rate limiting for authentication and OTP endpoints.
+- Helmet security headers.
+- CORS configuration from environment variables.
+- Parameterized PostgreSQL queries.
+- Protection against SQL injection.
+- Secure OTP hashing and expiration.
+- Environment-based secrets.
+- Safe error responses in production.
+- Request body size limits.
+- Proper handling of unauthorized and forbidden requests.
+- Prevent users from accessing other users' bookings.
+- Validate quantities, prices, dates, and IDs.
+- Graceful shutdown of the API and worker processes.
+- Never commit `.env` or credentials.
+
+If cookies are used for authentication, configure HttpOnly, Secure, SameSite, and CSRF protections correctly. Otherwise, document the access-token approach and its limitations.
+
+---
+
+# 14. Environment Variables
+
+Create `.env.example` with all required variables.
+
+For example:
+
+```env
+NODE_ENV=development
+PORT=5000
+
+DATABASE_URL=postgresql://postgres:password@localhost:5432/event_ticket_booking
+
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
+
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=15m
+
+OTP_SECRET=replace_with_a_long_random_secret
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_gmail_app_password
+EMAIL_FROM=your_email@gmail.com
+
+ADMIN_NAME=System Admin
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace_with_a_strong_password
+
+CLIENT_URL=http://localhost:3000
+```
+
+Validate environment variables when the application starts.
+
+Do not provide real credentials or hardcode secrets.
+
+---
+
+# 15. Package Installation and Scripts
+
+Inspect my current `package.json`.
+
+Install missing production and development dependencies.
+
+Choose compatible package versions and configure TypeScript properly.
+
+Include scripts for:
+
+- Development API server.
+- Production API server.
+- Build.
+- Start booking worker.
+- Start email worker.
+- Start outbox worker.
+- Database migrations.
+- Admin seed.
+- Unit tests.
+- Integration tests.
+- Concurrency tests.
+
+The API and workers must be independently startable.
+
+---
+
+# 16. Testing Requirements
+
+Write meaningful tests.
+
+## Authentication tests
+
+- Successful registration.
+- Duplicate email registration.
+- Invalid OTP.
+- Expired OTP.
+- OTP attempt limit.
+- Successful email verification.
+- Login with invalid password.
+- Login before email verification.
+- Successful USER login.
+- Successful ADMIN login.
+- USER cannot access ADMIN APIs.
+
+## Event tests
+
+- Public event listing.
+- Event details.
+- ADMIN creates an event.
+- USER cannot create an event.
+- Invalid event data.
+- Event pagination and search.
+
+## Booking tests
+
+- Successful booking.
+- Insufficient tickets.
+- Invalid quantity.
+- Duplicate idempotency key.
+- User cannot view another user's booking.
+- Successful cancellation.
+- Repeated cancellation.
+- Cannot cancel after the event starts.
+
+## Concurrency tests
+
+Create a test event with only 10 available tickets.
+
+Send 100 concurrent booking requests, each requesting one ticket.
+
+Verify:
+- Exactly 10 bookings are confirmed.
+- The other requests fail appropriately.
+- Available tickets never become negative.
+- Total confirmed booking quantity never exceeds the original inventory.
+- Retried jobs do not create duplicate bookings.
+
+Use a real test PostgreSQL database and Redis where needed. Do not write fake tests that simply mock away the concurrency behavior.
+
+---
+
+# 17. API Response Format
+
+Every API should use my `ApiResponse` utility for successful responses.
+
+Example:
+
+```json
+{
+    "statusCode": 200,
+    "data": {},
+    "message": "Success",
+    "success": true
+}
+```
+
+For errors, use my `ApiError` utility and the global error middleware.
+
+Example:
+
+```json
+{
+    "statusCode": 400,
+    "data": null,
+    "message": "Insufficient tickets available",
+    "success": false,
+    "errors": []
+}
+```
+
+Keep the response format consistent across all modules.
+
+---
+
+# 18. Code Architecture Rules
+
+Follow these responsibilities strictly.
+
+### Controller
+
+- Receives HTTP requests.
+- Reads validated input.
+- Calls the service.
+- Returns an `ApiResponse`.
+- Uses `asyncHandler`.
+- Contains no business logic or direct SQL.
+
+### Service
+
+- Contains business logic.
+- Validates business rules.
+- Calls repositories.
+- Coordinates queues when needed.
+- Throws `ApiError` for expected application errors.
+- Does not contain HTTP response logic.
+
+### Repository
+
+- Contains database queries.
+- Uses parameterized SQL.
+- Handles database operations.
+- Supports transaction-aware queries.
+- Does not contain HTTP logic.
+
+### Routes
+
+- Defines API endpoints.
+- Applies authentication middleware.
+- Applies role middleware.
+- Applies validation middleware.
+- Connects routes to controllers.
+
+Keep the modules independent and maintainable.
+
+Use dependency injection or clean module imports where appropriate. Avoid circular dependencies.
+
+---
+
+# 19. Documentation
+
+Create a detailed README.md explaining:
+
+1. Project overview.
+2. Architecture.
+3. Folder structure.
+4. Prerequisites.
+5. Dependency installation.
+6. PostgreSQL setup.
+7. Redis setup.
+8. Environment configuration.
+9. Database migration commands.
+10. Admin seed command.
+11. How to start the API.
+12. How to start each worker.
+13. All API endpoints.
+14. Authentication flow.
+15. OTP verification flow.
+16. Booking queue flow.
+17. Booking cancellation flow.
+18. Email notification flow.
+19. How to run tests.
+20. How to run the concurrency test.
+
+Include example API requests and responses.
+
+---
+
+# 20. Implementation Instructions
+
+Build the project in the following order:
+
+Phase 1:
+- Inspect existing project.
+- Install missing dependencies.
+- Configure TypeScript.
+- Configure environment variables.
+- Set up PostgreSQL and Redis.
+- Implement ApiResponse, ApiError, and asyncHandler utilities.
+
+Phase 2:
+- Create database migrations.
+- Implement database connection.
+- Implement users repository.
+- Implement authentication.
+- Implement JWT middleware.
+- Implement role authorization.
+- Implement admin seed.
+
+Phase 3:
+- Implement OTP generation and Redis storage.
+- Implement Nodemailer.
+- Implement email templates.
+- Implement email queue and worker.
+- Complete registration and email verification.
+
+Phase 4:
+- Implement event management APIs.
+- Add admin-only event management.
+- Add public event listing and searching.
+
+Phase 5:
+- Implement booking requests.
+- Implement BullMQ booking queue.
+- Implement booking worker.
+- Implement transaction-based inventory management.
+- Implement booking status APIs.
+
+Phase 6:
+- Implement booking cancellation.
+- Implement outbox pattern.
+- Implement confirmation and cancellation emails.
+
+Phase 7:
+- Implement tests.
+- Run TypeScript build.
+- Run unit and integration tests.
+- Run concurrency tests.
+- Fix all errors.
+
+Phase 8:
+- Complete README documentation.
+- Verify all scripts.
+- Verify that the API and workers can start independently.
+
+## Important final instructions
+
+- Do not skip implementation steps.
+- Do not leave TODO comments instead of implementing required features.
+- Do not use pseudocode.
+- Do not put all business logic in controllers.
+- Do not write database queries inside controllers.
+- Do not use JavaScript files; use TypeScript.
+- Do not create public admin registration.
+- Do not trust the queue as the only protection against overselling.
+- Do not send confirmation emails before booking transactions commit.
+- Do not expose secrets or sensitive information.
+- Do not silently swallow errors.
+- Do not break existing working code.
+
+If a requirement is ambiguous, make a sensible production-oriented decision and document it.
+
+After each phase:
+1. Show which files you created or modified.
+2. Explain briefly what was implemented.
+3. Run the relevant build or tests.
+4. Fix any errors before continuing.
+
+Start by inspecting my existing project and installing the missing dependencies. Then begin implementing the complete application, not just generating the folder structure.

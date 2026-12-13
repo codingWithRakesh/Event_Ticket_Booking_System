@@ -1,0 +1,438 @@
+{
+  "numTotalTestSuites": 13,
+  "numPassedTestSuites": 13,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 29,
+  "numPassedTests": 29,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1797167581086,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "sells precisely ten tickets to 100 concurrent callers across four workers, including replays",
+          "status": "passed",
+          "title": "sells precisely ten tickets to 100 concurrent callers across four workers, including replays",
+          "duration": 273615.23720000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797167598514,
+      "endTime": 1797167872129.2373,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/concurrency/booking-concurrency.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "binds access to user and revocation version",
+          "status": "passed",
+          "title": "binds access to user and revocation version",
+          "duration": 7.993400000000065,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "omits authentication data",
+          "status": "passed",
+          "title": "omits authentication data",
+          "duration": 0.7436999999999898,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168115935,
+      "endTime": 1797168115943.7437,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/auth.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects quantity 0",
+          "status": "passed",
+          "title": "rejects quantity 0",
+          "duration": 2.6855000000000473,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects quantity -1",
+          "status": "passed",
+          "title": "rejects quantity -1",
+          "duration": 0.40380000000004657,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects quantity 1.1",
+          "status": "passed",
+          "title": "rejects quantity 1.1",
+          "duration": 0.1875999999999749,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects quantity 1",
+          "status": "passed",
+          "title": "rejects quantity 1",
+          "duration": 0.24050000000011096,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects quantity 1000001",
+          "status": "passed",
+          "title": "rejects quantity 1000001",
+          "duration": 0.18339999999989232,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168120411,
+      "endTime": 1797168120414.2405,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/booking.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "uses the pooler and derives a direct endpoint from the same URL",
+          "status": "passed",
+          "title": "uses the pooler and derives a direct endpoint from the same URL",
+          "duration": 4.881899999999973,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves direct hosts and refuses insecure database settings",
+          "status": "passed",
+          "title": "preserves direct hosts and refuses insecure database settings",
+          "duration": 1.2852000000000317,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "uses TLS and decodes the Redis password once",
+          "status": "passed",
+          "title": "uses TLS and decodes the Redis password once",
+          "duration": 2.03389999999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid Redis endpoints without leaking credentials",
+          "status": "passed",
+          "title": "rejects invalid Redis endpoints without leaking credentials",
+          "duration": 0.7768999999999551,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168116436,
+      "endTime": 1797168116445.7769,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/connections.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "reports SMTP authentication failure without exposing credentials or job data",
+          "status": "passed",
+          "title": "reports SMTP authentication failure without exposing credentials or job data",
+          "duration": 6.23090000000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "only logs success when SMTP accepts a current code",
+          "status": "passed",
+          "title": "only logs success when SMTP accepts a current code",
+          "duration": 2.1213000000000193,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168117646,
+      "endTime": 1797168117654.1213,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/email.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "handles Error: timeout exceeded when trying to connect with HTTP 503",
+          "status": "passed",
+          "title": "handles Error: timeout exceeded when trying to connect with HTTP 503",
+          "duration": 44.22059999999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "handles Error: Private query details with HTTP 503",
+          "status": "passed",
+          "title": "handles Error: Private query details with HTTP 503",
+          "duration": 9.540399999999977,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "handles Error: Private query details with HTTP 500",
+          "status": "passed",
+          "title": "handles Error: Private query details with HTTP 500",
+          "duration": 5.649400000000014,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168114292,
+      "endTime": 1797168114351.6494,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/error.middleware.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "validates price precision, future time and capacity",
+          "status": "passed",
+          "title": "validates price precision, future time and capacity",
+          "duration": 3.819300000000112,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168118938,
+      "endTime": 1797168118941.8193,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/event.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "derives six digits and binds the digest to the account",
+          "status": "passed",
+          "title": "derives six digits and binds the digest to the account",
+          "duration": 3.0254999999999654,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168120847,
+      "endTime": 1797168120850.0254,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/otp.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "sleeps between commits, catches signals during a drain and recovers missed messages",
+          "status": "passed",
+          "title": "sleeps between commits, catches signals during a drain and recovers missed messages",
+          "duration": 47.127399999999966,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168114685,
+      "endTime": 1797168114732.1274,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/unit/outbox.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "registers, verifies, signs in and revokes a user",
+          "status": "passed",
+          "title": "registers, verifies, signs in and revokes a user",
+          "duration": 24653.997499999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects five wrong attempts, reuse and early resend",
+          "status": "passed",
+          "title": "rejects five wrong attempts, reuse and early resend",
+          "duration": 12345.136399999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects expired codes and allows a fresh issue after cooldown",
+          "status": "passed",
+          "title": "rejects expired codes and allows a fresh issue after cooldown",
+          "duration": 14673.525000000009,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "uses the same login for admins and loads live account permissions",
+          "status": "passed",
+          "title": "uses the same login for admins and loads live account permissions",
+          "duration": 6810.225200000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168022139,
+      "endTime": 1797168080636.225,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/integration/auth.integration.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "validates input, enforces ownership and idempotency, cancels exactly once",
+          "status": "passed",
+          "title": "validates input, enforces ownership and idempotency, cancels exactly once",
+          "duration": 45024.159700000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects late cancellation and checks the event again at processing time",
+          "status": "passed",
+          "title": "rejects late cancellation and checks the event again at processing time",
+          "duration": 20566.8646,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797167891106,
+      "endTime": 1797167956708.8645,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/integration/booking.integration.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "escapes event data",
+          "status": "passed",
+          "title": "escapes event data",
+          "duration": 3.599099999999453,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "sends verification and committed notifications through SMTP once per event",
+          "status": "passed",
+          "title": "sends verification and committed notifications through SMTP once per event",
+          "duration": 35353.2281,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797167971362,
+      "endTime": 1797168006719.228,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/integration/email.integration.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "creates, searches, paginates, edits and cancels events with admin permissions",
+          "status": "passed",
+          "title": "creates, searches, paginates, edits and cancels events with admin permissions",
+          "duration": 17614.9242,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797168095396,
+      "endTime": 1797168113010.9243,
+      "status": "passed",
+      "message": "",
+      "name": "server/tests/integration/event.integration.test.ts"
+    }
+  ]
+}

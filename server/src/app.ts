@@ -8,11 +8,13 @@ import { users } from "./modules/users/user.routes.js";
 import { events } from "./modules/events/event.routes.js";
 import { bookings } from "./modules/bookings/booking.routes.js";
 import { handleError } from "./middleware/error.middleware.js";
+import { logRequest } from "./middleware/request-log.middleware.js";
 import { ApiError } from "./utils/apiError.js";
 import { respond } from "./utils/response.js";
 
 export const app = express();
 app.use(
+  logRequest,
   helmet(),
   cors({ origin: env.CLIENT_URL }),
   express.json({ limit: "32kb" }),

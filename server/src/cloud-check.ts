@@ -1,15 +1,8 @@
-import { db } from "./config/database.js";
-import { redis } from "./config/redis.js";
+import { checkPostgres, db } from "./config/database.js";
+import { checkRedis, redis } from "./config/redis.js";
 
-async function checkPostgres() {
-  const client = await db.$client.connect();
-  client.release();
-  console.log("Neon PostgreSQL connected");
-}
-
-async function checkRedis() {
-  await redis.ping();
-  console.log("Redis TCP connected");
+async function reportRedis() {
+  await checkRedis();
   const info = await redis.info();
   const metrics = new Map(
     info.split(/\r?\n/).map((line) => {
@@ -30,7 +23,7 @@ async function checkRedis() {
 }
 
 try {
-  const checks = await Promise.allSettled([checkPostgres(), checkRedis()]);
+  const checks = await Promise.allSettled([checkPostgres(), reportRedis()]);
   for (const [index, check] of checks.entries()) {
     if (check.status === "rejected") {
       console.error(

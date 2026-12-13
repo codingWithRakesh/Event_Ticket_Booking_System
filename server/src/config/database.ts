@@ -19,5 +19,12 @@ export function createDatabase(direct = false) {
 }
 
 export const db = createDatabase();
+
+export async function checkPostgres() {
+  const client = await db.$client.connect();
+  client.release();
+  console.log("PostgreSQL connected");
+}
+
 export const transaction = db.transaction.bind(db);
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

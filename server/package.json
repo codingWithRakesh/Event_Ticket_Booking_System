@@ -13,7 +13,7 @@
     "worker:outbox": "node dist/workers/outbox.worker.js",
     "migrate": "node dist/database/migrate.js",
     "seed:admin": "node dist/database/seeds/admin.seed.js",
-    "check": "tsc -p tsconfig.tests.json",
+    "check": "tsc -p tests/tsconfig.json",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",

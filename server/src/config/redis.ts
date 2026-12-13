@@ -11,3 +11,8 @@ export const redis = new Redis({
   commandTimeout: 5000,
 });
 redis.on("error", () => console.error("Redis unavailable"));
+
+export async function checkRedis() {
+  await redis.ping();
+  console.log("Redis connected");
+}

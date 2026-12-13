@@ -106,6 +106,105 @@ These captures use the built React client, the Express API and isolated test acc
 
 The client checks pending requests every three seconds for up to 20 automatic retries, then offers a manual status check. Email delivery runs separately. An email failure leaves a committed booking intact. A crash after SMTP acceptance but before recording delivery can cause a duplicate notification.
 
+## Low-Level Design (LLD)
+
+A **booking request** records an attempt to buy tickets. A **booking** records the tickets allocated to the customer. The two have separate IDs and lifecycles. For example, cancelling a confirmed booking changes the booking to `CANCELLED` while the original request stays `COMPLETED`.
+
+### Modules and interfaces
+
+| Component | Responsibility |
+| --- | --- |
+| [BookingPanel](client/src/components/BookingPanel.jsx) | Stores a generated idempotency key in session storage by user, event and quantity. After the API responds successfully, it clears the key and saves the request ID. |
+| [BookingStatus](client/src/pages/Bookings.jsx) | Reads the request ID from the route. On completion, it opens the booking using `booking_id`. On failure, it displays `failure_reason`. |
+| [Booking routes](server/src/modules/bookings/booking.routes.ts) and [controller](server/src/modules/bookings/booking.controller.ts) | Authenticate the caller, check the role and validate the input. The controller takes the user ID from `req.user` and validated fields from `res.locals`. |
+| [Booking service](server/src/modules/bookings/booking.service.ts) | `submit()` accepts purchases, `processRequest()` allocates tickets, and `cancel()` restores them. Each operation defines its own transaction boundary. |
+| [Booking repository](server/src/modules/bookings/booking.repository.ts) | Uses Drizzle to lock rows, update inventory, persist the booking and write audit and outbox records through the same transaction client. |
+| [Event service](server/src/modules/events/event.service.ts) | `change()` locks the event before an admin changes capacity or cancels the event. It rejects a capacity below the number already sold. |
+
+### PostgreSQL relationships
+
+The diagram shows the foreign keys in the [Drizzle schema](server/src/database/schema.ts). The [migrations](server/src/database/migrations) also enforce the constraints below.
+
+```mermaid
+erDiagram
+    users ||--o{ events : creates
+    users ||--o{ booking_requests : submits
+    events ||--o{ booking_requests : receives
+    users ||--o{ bookings : owns
+    events ||--o{ bookings : includes
+    booking_requests |o--o| bookings : produces
+    bookings ||--o{ booking_events : records
+    booking_requests |o--o{ outbox : schedules
+    booking_events |o--o| outbox : triggers
+```
+
+| Table | Rule enforced by PostgreSQL |
+| --- | --- |
+| `users` | Each email address is unique. `events.created_by`, `booking_requests.user_id` and `bookings.user_id` reference `users.id`. |
+| `events` | Available tickets stay between zero and total capacity. The ticket price cannot be negative. |
+| `booking_requests` | The pair `(user_id, idempotency_key)` is unique. Only a completed request has a booking ID, and only a failed request has a failure reason. |
+| `bookings` | Quantity is a positive integer. The stored `total_amount` preserves the amount calculated at allocation even if the event price changes later. |
+| `booking_events` | The unique pair `(booking_id, event_type)` permits at most one confirmation and one cancellation per booking. |
+| `outbox` | Each row references either a request (`BOOK`, `RECEIVED`) or a booking event (`CONFIRMED`, `CANCELLED`). Unique keys prevent duplicate rows for the same source and action. |
+
+### Booking sequence
+
+This diagram follows a new purchase. If simultaneous submissions use the same key, the insert that encounters the unique constraint reads the existing request and checks that the event and quantity match.
+
+```mermaid
+sequenceDiagram
+    participant UI as React client
+    participant API as Express API
+    participant DB as PostgreSQL
+    participant D as Outbox dispatcher
+    participant Q as BullMQ
+    participant W as Booking worker
+
+    UI->>API: POST /api/events/{id}/book with quantity and key
+    API->>DB: Commit QUEUED request and BOOK and RECEIVED rows
+    API-->>UI: 202 with bookingRequestId
+    D->>DB: Lock a pending BOOK row, skipping locked rows
+    D->>Q: Enqueue book job with request ID
+    D->>DB: Set processed_at and commit
+    Q->>W: Deliver request ID
+    W->>DB: Change QUEUED to PROCESSING
+    W->>DB: Begin transaction and lock request
+    alt Request already completed or failed
+        W->>DB: End transaction without changing inventory
+    else Request is processing
+        W->>DB: Lock event and check start time and availability
+        alt Event unavailable or insufficient tickets
+            W->>DB: Commit FAILED with failure_reason
+        else Tickets available
+            W->>DB: Deduct quantity and insert CONFIRMED booking
+            W->>DB: Save audit and outbox rows, mark request COMPLETED and commit
+        end
+    end
+    UI->>API: GET /api/bookings/requests/{requestId}
+    API->>DB: Read request scoped to the signed-in user
+    API-->>UI: Return status and any booking ID or failure reason
+```
+
+### Inventory and concurrency
+
+All three operations below lock the same event row. If two customers each request the last ticket, the second worker waits for the first transaction to finish. If the first commits, the second sees zero available tickets and records a failed request.
+
+| Operation | Lock order | Inventory change |
+| --- | --- | --- |
+| Allocate tickets | Request → event | Subtract `quantity` only if the event is active, has enough tickets and has not started according to the database clock. |
+| Cancel a booking | Booking → event | Check the actor and `CONFIRMED` status, then restore the quantity and mark the booking `CANCELLED` together. A second cancellation returns 409. |
+| Edit capacity | Event | Calculate `sold = total_tickets - available_tickets`, then set `available_tickets = new_total - sold`. |
+
+### Background jobs and recovery
+
+| Queue and job | Job ID | Worker behavior |
+| --- | --- | --- |
+| `booking` / `book` | Request ID | [Booking worker](server/src/modules/bookings/booking.worker.ts) passes the request ID to `processRequest()`. A retry can resume a request left in `PROCESSING`. |
+| `email` / `notification` | Outbox ID | [Email service](server/src/modules/email/email.service.ts) locks the undelivered notice and records `delivered_at` after SMTP accepts the message. |
+| `email` / `verify` | Random nonce | The email worker derives the OTP from the user ID and nonce, then checks the current digest in [Redis](server/src/modules/otp/otp.repository.ts). It skips expired or replaced codes. |
+
+The [dispatcher](server/src/workers/outbox.worker.ts) wakes on a Redis signal and reads pending work from PostgreSQL. `processed_at` records when a job entered the queue. During a [recovery scan](server/src/database/outbox.repository.ts), the dispatcher clears that timestamp for jobs dispatched more than ten minutes ago if the request is still open or the notification is still undelivered. This makes those rows eligible for another dispatch.
+
 ## API
 
 Use `http://localhost:5000` locally. Send JSON bodies with `Content-Type: application/json`. For protected calls, send `Authorization: Bearer <accessToken>`. Both roles log in through the same endpoint. The server checks the current role, verification status, active flag and token version on each protected request.

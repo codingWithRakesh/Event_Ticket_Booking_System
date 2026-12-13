@@ -51,17 +51,23 @@ The outbox worker subscribes to Redis wake-ups sent after PostgreSQL commits. It
 
 ### Start the services
 
-Use a separate terminal or supervised process for each row. Rebuild after changing worker code.
+For development, run `npm run dev` once. It starts the API and all three workers, with a prefix for each process in the same terminal. Stop any old API-only development session first. Stop the workers when finished to conserve Redis resources.
+
+Use `npm run mail:check` to check the SMTP connection and login without sending a message. For Gmail, a 535 authentication failure means the login was rejected. Check that `SMTP_USER` is the full address for the account that generated the app password in `SMTP_PASS`. Keep the password in `.env`. The development email worker reloads when that file changes.
+
+The API logs `OTP email queued` when Redis accepts the job. The email worker logs `Email sent successfully (SMTP accepted)` when the SMTP server accepts a recipient. Inbox placement depends on the receiving provider. A failed attempt logs its reason and may be retried. If the code expired while the worker was stopped, use **Resend code** on the verification page.
+
+For separate processes, use one terminal or supervisor per service. Rebuild after changing compiled worker code.
 
 | Process | Command |
 | --- | --- |
-| API in watch mode | `npm run dev` |
+| API only in watch mode | `npm run dev:api` |
 | Compiled API | `npm start` |
 | Outbox dispatcher | `npm run worker:outbox` |
 | Booking processor | `npm run worker:booking` |
 | Email sender | `npm run worker:email` |
 
-Choose one API mode and run all three workers. `GET /` returns a process health response. Send SIGTERM or SIGINT to drain active work and close connections. Allow at least 40 seconds before forcefully stopping a process.
+When running services separately, choose one API mode and run all three workers. `GET /` returns a process health response. Send SIGTERM or SIGINT to drain active work and close connections. Allow at least 40 seconds before forcefully stopping a process.
 
 ## API
 

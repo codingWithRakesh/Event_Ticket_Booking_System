@@ -1,16 +1,14 @@
-# React + Vite
+# Encore
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A dark React client for the [event ticket API](../server/README.md). Run the API on port 5000 and start the outbox, booking and email workers as described in the server README. Without the workers, bookings stay pending and verification codes cannot arrive.
 
-Currently, two official plugins are available:
+From `client`, run `npm ci` once and `npm run dev` to open [localhost:3000](http://localhost:3000). Vite forwards `/api` to the local server. No client environment file is required.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Sign in with the existing admin account to create the first event. Customers register, verify their email and log in to book. Prices display in INR and dates use the browser's time zone.
 
-## React Compiler
+- `src/main.jsx` defines the route objects. `src/utils/auth.jsx` protects customer and admin pages.
+- `src/store.js` holds the Zustand session. The access token is kept in session storage for this tab. The app fetches the profile on reload.
+- `src/utils/api.js` configures Axios. The client checks pending bookings every three seconds for up to 20 retries, then offers a manual status check.
+- The API provides no event images. The banner and fallback covers are bundled [Unsplash](https://unsplash.com/) photos selected by event title.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Run `npm run lint` and `npm run build` before deploying. Serve `dist` with an index.html fallback for browser routes and forward `/api` to Express on the same origin.

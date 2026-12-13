@@ -14,7 +14,9 @@ export async function sendOTP(id: string) {
 
   try {
     await enqueueOTP(id, nonce);
+    console.log("OTP email queued");
   } catch {
+    console.error("Failed to queue OTP email - check Redis");
     await codes.invalidate(id, hash);
     throw new ApiError(503, "Email queue unavailable. Request another code.");
   }
@@ -23,6 +25,7 @@ export async function sendOTP(id: string) {
 export async function resend(email: string) {
   const id = await pendingUserId(email);
   if (id) await sendOTP(id);
+  else console.log("OTP email skipped - no pending verification");
 }
 
 export async function verify(email: string, otp: string) {

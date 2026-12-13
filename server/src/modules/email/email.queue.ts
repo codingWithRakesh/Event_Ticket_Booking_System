@@ -15,4 +15,5 @@ export async function enqueueNotification(id: string) {
     { jobId: id },
   );
   if (await job.isFailed()) await job.retry();
+  console.log("Booking email queued");
 }

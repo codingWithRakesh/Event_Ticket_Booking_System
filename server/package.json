@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "concurrently --kill-others --names api,email,booking,outbox \"npm run dev:api\" \"tsx watch --clear-screen=false --include .env src/workers/email.worker.ts\" \"tsx watch --clear-screen=false src/workers/booking.worker.ts\" \"tsx watch --clear-screen=false src/workers/outbox.worker.ts\"",
+    "dev:api": "tsx watch --clear-screen=false src/index.ts",
+    "mail:check": "tsx src/mail-check.ts",
     "build": "tsc -p tsconfig.json",
     "cloud:check": "node dist/cloud-check.js",
     "start": "node dist/index.js",
@@ -29,6 +31,7 @@
     "@types/pg": "^8.23.1",
     "@types/smtp-server": "^3.5.13",
     "@types/supertest": "^7.2.1",
+    "concurrently": "^10.1.0",
     "prettier": "^3.10.2",
     "smtp-server": "^3.21.11",
     "supertest": "^7.3.2",

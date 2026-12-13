@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
 import type { SendMailOptions } from "nodemailer";
-import { mail } from "../../config/mail.js";
+import { checkSender, mail } from "../../config/mail.js";
 import { transaction } from "../../config/database.js";
 import { accountById } from "../users/user.repository.js";
 import { isCurrent } from "../otp/otp.repository.js";
@@ -18,6 +18,7 @@ const templates = {
 };
 
 async function send(kind: string, message: SendMailOptions) {
+  checkSender();
   const result = await mail.sendMail({ from: env.EMAIL_FROM, ...message });
   if (!result.accepted.length) {
     throw Object.assign(new Error("No recipient accepted"), {

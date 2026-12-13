@@ -35,8 +35,8 @@ In the client file, `VITE_API_URL=http://localhost:5000/api` is the public Axios
 | `DATABASE_URL` | The pooled Neon PostgreSQL connection string including `sslmode=require`. The server verifies TLS and derives the direct host for migrations, seeding and isolated tests. |
 | `REDIS_URL` | The Upstash TCP URL in the form `rediss://default:PASSWORD@HOST:PORT`. Use the database password and percent-encode special characters. BullMQ needs the TCP endpoint. |
 | `JWT_SECRET`, `OTP_SECRET` | Two different random values of at least 32 characters each. Run the command below twice, once for each secret. |
-| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Your SMTP host, login and password. The defaults are port 587 and STARTTLS. For implicit TLS set `SMTP_PORT=465` and `SMTP_SECURE=true`. |
-| `EMAIL_FROM` | Defaults to `SMTP_USER`. Set an authorized sender address if the login is not an email address or the sender differs. |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Use the provider's SMTP host, login and SMTP credential. The default port is 2525 for Brevo and 587 for other providers. For implicit TLS set `SMTP_PORT=465` and `SMTP_SECURE=true`. |
+| `EMAIL_FROM` | Use a verified sender address. If omitted, the server falls back to `SMTP_USER`. A Brevo relay login ending in `@smtp-brevo.com` cannot serve as the sender. |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used by the seed command. Choose an unused address and a password of at least 12 characters and at most 72 UTF-8 bytes. Remove these settings after seeding. |
 
 ```sh
@@ -331,11 +331,28 @@ Deploy the same repository as two projects. Replace the example hostnames below 
 ### Render web service
 
 1. Create a [Docker web service](https://render.com/docs/docker) from the repository. Set the root directory to `server`, use [Dockerfile](server/Dockerfile) at `./Dockerfile`, and leave Docker Command blank. Use `/` as the HTTP health check path.
-2. Set `NODE_ENV=production`, `CLIENT_URL`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `OTP_SECRET`, `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` in Render. Set the optional mail settings as needed. The image binds to `0.0.0.0` and respects [Render's PORT](https://render.com/docs/web-services#port-binding). Leave the local port and admin credentials out of the service settings.
+2. Set `NODE_ENV=production`, `CLIENT_URL`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `OTP_SECRET` and the [mail settings](#brevo-smtp-on-render) in Render. The image binds to `0.0.0.0` and respects [Render's PORT](https://render.com/docs/web-services#port-binding). Leave the local port and admin credentials out of the service settings.
 3. Before accepting traffic, run `npm run build` and `npm run migrate` from `server` against the target database. For a new database, run `npm run seed:admin` once with the admin settings. Skip seeding if the admin already exists. The image includes the migrations but does not automatically modify the schema on startup.
 4. Deploy and check `https://your-server.onrender.com/`. The [container launcher](server/src/container.ts) runs the API and all three workers. Overriding it with `npm start` would start only the API.
 
-**Email and background work on the free plan.** [Render Free](https://render.com/docs/free) blocks outbound SMTP on ports 25, 465 and 587. Gmail SMTP requires a paid instance on 465 or 587. Alternatively, use a provider that supports STARTTLS on a permitted port and set `SMTP_PORT` accordingly. Free services also spin down after 15 minutes without incoming traffic, pausing all workers until the service wakes.
+### Brevo SMTP on Render
+
+[Render Free](https://render.com/docs/free) blocks outbound ports 25, 465 and 587. [Brevo supports port 2525](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525). With `SMTP_SECURE=false`, Nodemailer requires a [STARTTLS upgrade](https://nodemailer.com/smtp) before authentication in production.
+
+In Brevo, verify your sender and enable transactional email. Open **Settings → SMTP & API** and copy your [SMTP login and SMTP key](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP). Replace the example values below in **Render → Web Service → Environment**. Keep these values out of Vercel.
+
+```dotenv
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=2525
+SMTP_SECURE=false
+SMTP_USER=<Brevo SMTP login>
+SMTP_PASS=<Brevo SMTP key>
+EMAIL_FROM=<verified sender email>
+```
+
+Save and redeploy. Check the worker logs for `SMTP connected and authenticated on port 2525`. Then request a fresh verification code and check the inbox. For a connection-only check, use `node dist/mail-check.js` inside the built container or `npm run mail:check` locally with the same settings. A 535 error means authentication failed. Use the SMTP key instead of an API key, Gmail app password or Brevo account password.
+
+Free web services spin down after 15 minutes without incoming traffic. Background workers pause until the service wakes.
 
 ### Vercel frontend
 

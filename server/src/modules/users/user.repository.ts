@@ -12,15 +12,10 @@ export const fields = {
 export type User = Pick<typeof users.$inferSelect, keyof typeof fields>;
 export type Role = User["role"];
 
-export function safeUser({
-  id,
-  name,
-  email,
-  role,
-  email_verified,
-}: User): User {
+export function safeUser({id, name, email, role, email_verified, }: User): User {
   return { id, name, email, role, email_verified };
 }
+
 export async function accountById(id: string) {
   const [account] = await db
     .select({
@@ -30,13 +25,16 @@ export async function accountById(id: string) {
     })
     .from(users)
     .where(eq(users.id, id));
+
   return account;
 }
+
 export async function updateName(id: string, name: string) {
   const [user] = await db
     .update(users)
     .set({ name })
     .where(and(eq(users.id, id), eq(users.is_active, true)))
     .returning(fields);
+    
   return user;
 }

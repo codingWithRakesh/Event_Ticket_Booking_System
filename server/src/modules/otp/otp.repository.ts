@@ -15,6 +15,7 @@ export async function issue(id: string, hash: string) {
     hash,
   );
 }
+
 export async function invalidate(id: string, hash: string) {
   const key = otpKey(id);
   await redis.eval(
@@ -28,6 +29,7 @@ export async function invalidate(id: string, hash: string) {
     hash,
   );
 }
+
 export async function consume(id: string, hash: string) {
   return redis.eval(
     `
@@ -41,6 +43,7 @@ export async function consume(id: string, hash: string) {
     hash,
   );
 }
+
 export async function isCurrent(id: string, hash: string) {
   return (await redis.hget(otpKey(id), "digest")) === hash;
 }

@@ -1,5 +1,6 @@
 import { connection, prefix } from "../config/redis.js";
 import type { Worker } from "bullmq";
+
 export const options = {
   prefix,
   connection: { ...connection, maxRetriesPerRequest: 1 },
@@ -11,6 +12,7 @@ export const options = {
     removeOnFail: { age: 86400, count: 100 },
   },
 };
+
 export const workerOptions = {
   prefix,
   connection: { ...connection, maxRetriesPerRequest: null },
@@ -18,6 +20,7 @@ export const workerOptions = {
   drainDelay: 60,
   stalledInterval: 120000,
 };
+
 export function observe(worker: Worker) {
   worker.on("error", () =>
     console.error(worker.name, "worker connection error"),

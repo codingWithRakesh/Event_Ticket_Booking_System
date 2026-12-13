@@ -1,5 +1,6 @@
 import { db } from "../config/database.js";
 import { redis } from "../config/redis.js";
+
 export function shutdown(close: () => Promise<unknown>) {
   let stopping = false;
   async function stop() {

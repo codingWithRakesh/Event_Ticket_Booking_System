@@ -1,4 +1,5 @@
 import { emailQueue } from "../../queues/email.queue.js";
+
 export function enqueueOTP(userId: string, nonce: string) {
   return emailQueue.add(
     "verify",
@@ -6,6 +7,7 @@ export function enqueueOTP(userId: string, nonce: string) {
     { jobId: nonce, removeOnComplete: true },
   );
 }
+
 export async function enqueueNotification(id: string) {
   const job = await emailQueue.add(
     "notification",

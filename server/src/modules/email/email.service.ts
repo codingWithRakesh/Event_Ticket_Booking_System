@@ -15,27 +15,33 @@ const templates = {
   CONFIRMED: confirmed,
   CANCELLED: cancelled,
 };
-export async function deliverOTP(id: string, nonce: string) {
+
+export async function deliverOTP(id: string, nonce: string): Promise<void> {
   const user = await accountById(id);
   if (!user?.is_active || user.email_verified) return;
+
   const code = generateOTP(id, nonce);
   if (!(await isCurrent(id, digest(id, code)))) return;
+
   await mail.sendMail({
     from: env.EMAIL_FROM,
     to: user.email,
     ...otpTemplate(code),
   });
 }
-export async function deliverNotice(id: string) {
+
+export async function deliverNotice(id: string): Promise<void> {
   await transaction(async (client) => {
     const notice = await lockNotice(client, id);
     if (!notice) return;
+
     await mail.sendMail({
       from: env.EMAIL_FROM,
       to: notice.email,
       messageId: `<${id}@${env.EMAIL_FROM.split("@")[1]}>`,
       ...templates[notice.event_type](notice.payload),
     });
+
     await delivered(client, id);
   });
 }

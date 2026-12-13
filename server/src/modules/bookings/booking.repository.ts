@@ -16,7 +16,7 @@ type BookingRequest = Omit<
 >;
 const { idempotency_key, ...requestFields } = getTableColumns(bookingRequests);
 
-export async function byKey(tx: Transaction, user: string, key: string): Promise<BookingRequest | undefined> {
+async function byKey(tx: Transaction, user: string, key: string): Promise<BookingRequest | undefined> {
   const [request] = await tx
     .select(requestFields)
     .from(bookingRequests)
@@ -25,7 +25,7 @@ export async function byKey(tx: Transaction, user: string, key: string): Promise
   return request;
 }
 
-export async function insertRequest(tx: Transaction, user: string, event: string, quantity: number, key: string): Promise<BookingRequest | undefined> {
+async function insertRequest(tx: Transaction, user: string, event: string, quantity: number, key: string): Promise<BookingRequest | undefined> {
   const [request] = await tx
     .insert(bookingRequests)
     .values({ user_id: user, event_id: event, quantity, idempotency_key: key })
@@ -35,7 +35,7 @@ export async function insertRequest(tx: Transaction, user: string, event: string
   return request;
 }
 
-export async function enqueueRequest(tx: Transaction, request: BookingRequest, title: string): Promise<void> {
+async function enqueueRequest(tx: Transaction, request: BookingRequest, title: string): Promise<void> {
   const { id, quantity } = request;
 
   await tx.insert(outbox).values([
@@ -48,7 +48,7 @@ export async function enqueueRequest(tx: Transaction, request: BookingRequest, t
   ]);
 }
 
-export async function ownedRequest(id: string, user: string): Promise<BookingRequest | undefined> {
+async function ownedRequest(id: string, user: string): Promise<BookingRequest | undefined> {
   const [request] = await db
     .select(requestFields)
     .from(bookingRequests)
@@ -57,7 +57,7 @@ export async function ownedRequest(id: string, user: string): Promise<BookingReq
   return request;
 }
 
-export async function markProcessing(id: string): Promise<void> {
+async function markProcessing(id: string): Promise<void> {
   await db
     .update(bookingRequests)
     .set({ status: "PROCESSING" })
@@ -66,7 +66,7 @@ export async function markProcessing(id: string): Promise<void> {
     );
 }
 
-export async function lockRequest(tx: Transaction, id: string) : Promise<BookingRequest | undefined> {
+async function lockRequest(tx: Transaction, id: string) : Promise<BookingRequest | undefined> {
   const [request] = await tx
     .select(requestFields)
     .from(bookingRequests)
@@ -76,14 +76,14 @@ export async function lockRequest(tx: Transaction, id: string) : Promise<Booking
   return request;
 }
 
-export async function fail(tx: Transaction, id: string, reason: string): Promise<void> {
+async function fail(tx: Transaction, id: string, reason: string): Promise<void> {
   await tx
     .update(bookingRequests)
     .set({ status: "FAILED", failure_reason: reason })
     .where(eq(bookingRequests.id, id));
 }
 
-export async function confirm(tx: Transaction, request: BookingRequest): Promise<Booking | undefined> {
+async function confirm(tx: Transaction, request: BookingRequest): Promise<Booking | undefined> {
   const { event_id, user_id, quantity, id } = request;
 
   const [reserved] = await tx
@@ -122,7 +122,7 @@ export async function confirm(tx: Transaction, request: BookingRequest): Promise
   return booking;
 }
 
-export async function record(tx: Transaction, booking: Booking, title: string, type: "CONFIRMED" | "CANCELLED"): Promise<void> {
+async function record(tx: Transaction, booking: Booking, title: string, type: "CONFIRMED" | "CANCELLED"): Promise<void> {
   const payload = { title, quantity: booking.quantity, reference: booking.id };
 
   const [audit] = await tx
@@ -135,7 +135,7 @@ export async function record(tx: Transaction, booking: Booking, title: string, t
     .values({ booking_event_id: audit.id, event_type: type, payload });
 }
 
-export function list({ page, limit }: Page, user?: string): Promise<Booking[]> {
+function list({ page, limit }: Page, user?: string): Promise<Booking[]> {
   return db
     .select()
     .from(bookings)
@@ -145,7 +145,7 @@ export function list({ page, limit }: Page, user?: string): Promise<Booking[]> {
     .offset((page - 1) * limit);
 }
 
-export async function ownedBooking(id: string, user: string): Promise<Booking | undefined> {
+async function ownedBooking(id: string, user: string): Promise<Booking | undefined> {
   const [booking] = await db
     .select()
     .from(bookings)
@@ -154,7 +154,7 @@ export async function ownedBooking(id: string, user: string): Promise<Booking | 
   return booking;
 }
 
-export async function lockBooking(tx: Transaction, id: string): Promise<Booking | undefined> {
+async function lockBooking(tx: Transaction, id: string): Promise<Booking | undefined> {
   const [booking] = await tx
     .select()
     .from(bookings)
@@ -164,7 +164,7 @@ export async function lockBooking(tx: Transaction, id: string): Promise<Booking 
   return booking;
 }
 
-export async function restore(tx: Transaction, booking: Booking): Promise<Booking | undefined> {
+async function restore(tx: Transaction, booking: Booking): Promise<Booking | undefined> {
   const [event] = await tx
     .update(events)
     .set({
@@ -187,4 +187,20 @@ export async function restore(tx: Transaction, booking: Booking): Promise<Bookin
     .returning();
 
   return cancelled;
+}
+
+export {
+  byKey,
+  insertRequest,
+  enqueueRequest,
+  ownedRequest,
+  markProcessing,
+  lockRequest,
+  fail,
+  confirm,
+  record,
+  list,
+  ownedBooking,
+  lockBooking,
+  restore,
 }

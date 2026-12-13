@@ -27,12 +27,14 @@ export async function lockNotice(tx: Transaction, id: string) {
     .where(and(eq(outbox.id, id), isNull(outbox.delivered_at)))
     .for("update", { of: outbox });
   if (!notice || notice.event_type === "BOOK") return;
+
   return {
     event_type: notice.event_type,
     email: notice.email,
     payload: notice.payload as Notification,
   };
 }
+
 export async function delivered(tx: Transaction, id: string) {
   await tx
     .update(outbox)

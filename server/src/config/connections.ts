@@ -28,9 +28,7 @@ export function postgresOptions(
   return {
     connectionString: url.toString(),
     enableChannelBinding: true,
-    max: direct ? 1 : 5,
     idleTimeoutMillis: 15000,
-    connectionTimeoutMillis: 15000,
     keepAlive: true,
   };
 }

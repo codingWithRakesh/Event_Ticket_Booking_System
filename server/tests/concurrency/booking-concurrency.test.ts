@@ -11,11 +11,29 @@ import {
 import { bookingQueue } from "../../src/queues/booking.queue.js";
 import { startBookingWorker } from "../../src/modules/bookings/booking.worker.js";
 
+// A rejected request must not start schema cleanup while other requests still run.
+async function waitForAll<T>(tasks: PromiseLike<T>[]) {
+  const results = await Promise.allSettled(tasks);
+  return results.map((result) => {
+    if (result.status === "rejected") throw result.reason;
+    return result.value;
+  });
+}
+
+function waitForBookings() {
+  return vi.waitFor(
+    async () => {
+      expect(await bookingQueue.getCompletedCount()).toBe(100);
+    },
+    { timeout: 180000, interval: 1000 },
+  );
+}
+
 it("sells precisely ten tickets to 100 concurrent callers across four workers, including replays", async () => {
   const admin = await account("ADMIN");
   const id = await event(admin.auth, 10);
-  const users = await Promise.all(Array.from({ length: 100 }, () => account()));
-  const responses = await Promise.all(
+  const users = await waitForAll(Array.from({ length: 100 }, () => account()));
+  const responses = await waitForAll(
     users.map((user) => book(user.auth, id).expect(202)),
   );
   const requests = responses.map(
@@ -24,21 +42,13 @@ it("sells precisely ten tickets to 100 concurrent callers across four workers, i
   expect(new Set(requests).size).toBe(100);
   const workers = Array.from({ length: 4 }, startBookingWorker);
   try {
-    await drain();
-    await vi.waitFor(
-      async () => {
-        expect(await bookingQueue.getCompletedCount()).toBe(100);
-      },
-      { timeout: 60000, interval: 1000 },
-    );
+    // Each dispatcher locks its own outbox row with SKIP LOCKED.
+    await waitForAll(workers.map(() => drain()));
+    await waitForBookings();
     const completed = await bookingQueue.getCompleted(0, 99);
-    await Promise.all(completed.map((job) => job.retry("completed")));
-    await vi.waitFor(
-      async () => {
-        expect(await bookingQueue.getCompletedCount()).toBe(100);
-      },
-      { timeout: 60000, interval: 1000 },
-    );
+    expect(completed).toHaveLength(100);
+    await waitForAll(completed.map((job) => job.retry("completed")));
+    await waitForBookings();
     const requestsForEvent = eq(bookingRequests.event_id, id);
     expect(
       await db.$count(
@@ -71,6 +81,6 @@ it("sells precisely ten tickets to 100 concurrent callers across four workers, i
       await db.$count(bookingEvents, eq(bookingEvents.event_type, "CONFIRMED")),
     ).toBe(10);
   } finally {
-    await Promise.all(workers.map((worker) => worker.close()));
+    await waitForAll(workers.map((worker) => worker.close()));
   }
-}, 300000);
+}, 600000);

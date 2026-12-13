@@ -88,7 +88,11 @@ it("uses the same login for admins and loads live account permissions", async ()
   const admin = await account("ADMIN");
   const { body } = await login(admin.email).expect(200);
   const auth = "Bearer " + body.data.accessToken;
-  await api.get("/api/admin/bookings").set("Authorization", auth).expect(200);
+  const bookings = await api
+    .get("/api/admin/bookings")
+    .set("Authorization", auth)
+    .expect(200);
+  expect(bookings.body.data).toEqual([]);
   await db.update(users).set({ role: "USER" }).where(eq(users.id, admin.id));
   await api.get("/api/admin/bookings").set("Authorization", auth).expect(403);
   await db

@@ -9,11 +9,13 @@ export function createDatabase(direct = false) {
     process.env.DATABASE_URL,
     direct || !!testNamespace,
   );
-  if (testNamespace) {
-    config.options = "-c search_path=" + testNamespace;
-    config.max = 5;
-  }
-  const pool = new pg.Pool(config);
+  if (testNamespace) config.options = "-c search_path=" + testNamespace;
+  const pool = new pg.Pool({
+    ...config,
+    max: direct ? 1 : 10,
+    // pg also applies this limit to requests waiting for a free pool client.
+    connectionTimeoutMillis: direct ? 15000 : 60000,
+  });
   pool.on("error", () => console.error("Idle PostgreSQL connection failed"));
   return drizzle(pool, { schema });
 }

@@ -36,9 +36,16 @@ it("validates input, enforces ownership and idempotency, cancels exactly once", 
     .expect(404);
   const details = await api.get(path).set("Authorization", auth).expect(200);
   expect(details.body.data.total_amount).toBe("39.98");
-  expect(
-    (await api.get("/api/bookings/me").set("Authorization", auth)).body.data,
-  ).toHaveLength(1);
+  const mine = await api
+    .get("/api/bookings/me")
+    .set("Authorization", auth)
+    .expect(200);
+  expect(mine.body.data).toEqual([details.body.data]);
+  const nextPage = await api
+    .get("/api/bookings/me?page=2&limit=1")
+    .set("Authorization", auth)
+    .expect(200);
+  expect(nextPage.body.data).toEqual([]);
   await api
     .delete("/api/events/" + id)
     .set("Authorization", admin.auth)

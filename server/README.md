@@ -28,7 +28,7 @@ The seed reads `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Choose at least
 | Settings | Values |
 | --- | --- |
 | `NODE_ENV`, `PORT`, `CLIENT_URL` | development, test or production, HTTP port (default 5000) and the browser origin allowed by CORS |
-| `DATABASE_URL` | Neon URI such as `postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require`. The pg client verifies the certificate and hostname. Each application process uses up to five connections. |
+| `DATABASE_URL` | Neon URI such as `postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require`. The pg client verifies the certificate and hostname. Each application process can open up to 10 connections. Migrations and admin seeding use one direct connection. |
 | `REDIS_URL` | Use `rediss://default:PASSWORD@HOST:PORT` with the provider’s TCP port and a percent-encoded password. TLS verification is automatic. |
 | `JWT_SECRET`, `OTP_SECRET` | Separate random secrets of at least 32 characters. Generate each independently, for example with `openssl rand -hex 32`. |
 | `JWT_EXPIRES_IN` | 1m through 60m, default 15m |
@@ -156,6 +156,8 @@ Poll `GET /api/bookings/requests/e4104d8c-5ce7-462c-9ec0-ba12c7f0c703` with the 
 ```
 
 Validation errors return 400, authentication failures 401, denied permissions 403, inaccessible bookings 404, business conflicts 409, excessive bodies 413 and rate limits 429.
+
+Requests can wait up to 60 seconds for a free PostgreSQL connection. If that wait expires, the API returns 503 and logs a pool timeout. When retrying a booking, reuse its original `Idempotency-Key`.
 
 ## Architecture and guarantees
 

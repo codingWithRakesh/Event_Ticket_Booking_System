@@ -40,28 +40,14 @@ const details = asyncHandler(async (req, res) => {
   respond(res, result, 200, "Booking details retrieved successfully")
 });
 
-const mine = asyncHandler(async (req, res) =>{
-  const { params } = res.locals;
-
-  const result = await bookings.list(params, req.user!.id);
-  if (!result) {
-    respond(res, null, 404, "Booking not found");
-    return;
-  }
-
-  respond(res, result, 200, "Booking details retrieved successfully")
+const mine = asyncHandler(async (req, res) => {
+  const result = await bookings.list(res.locals.query, req.user!.id);
+  respond(res, result, 200, "Booking details retrieved successfully");
 });
 
-const adminList = asyncHandler(async (_req, res) =>{
-  const { params } = res.locals;
-
-  const result = await bookings.list(params);
-  if (!result) {
-    respond(res, null, 404, "Booking not found");
-    return;
-  }
-
-  respond(res, result, 200, "Booking details retrieved successfully")
+const adminList = asyncHandler(async (_req, res) => {
+  const result = await bookings.list(res.locals.query);
+  respond(res, result, 200, "Booking details retrieved successfully");
 });
 
 const cancel = asyncHandler(async (req, res) =>{

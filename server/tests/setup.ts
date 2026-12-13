@@ -7,6 +7,7 @@ if (expect.getState().testPath?.includes("unit")) {
 }
 Object.assign(process.env, {
   NODE_ENV: "test",
+  PORT: "5000",
   JWT_SECRET: randomUUID(),
   OTP_SECRET: randomUUID(),
   JWT_EXPIRES_IN: "15m",

@@ -6,7 +6,7 @@ import { emailQueue } from "./queues/email.queue.js";
 import { shutdown } from "./utils/shutdown.js";
 
 export function startServer() {
-  const server = app.listen(env.PORT, () => {
+  const server = app.listen({ port: env.PORT, host: env.HOST }, () => {
     console.log("Server listening on port", env.PORT);
     checkPostgres().catch((error) => {
       console.error(

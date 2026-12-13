@@ -13,10 +13,12 @@ import { ApiError } from "./utils/apiError.js";
 import { respond } from "./utils/response.js";
 
 export const app = express();
+// On Render, use the nearest proxy's forwarded address for per-IP rate limits.
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
 app.use(
   logRequest,
   helmet(),
-  cors({ origin: env.CLIENT_URL }),
+  cors({ origin: [env.CLIENT_URL] }),
   express.json({ limit: "32kb" }),
 );
 app.get("/", (_req, res) => respond(res, { status: "ok" }));

@@ -2,7 +2,7 @@ import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { useSession } from '../store'
 
-export const api = axios.create({ baseURL: '/api' })
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL })
 
 api.interceptors.request.use((config) => {
   const { token } = useSession.getState()

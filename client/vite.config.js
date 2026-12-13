@@ -1,10 +1,14 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 3000,
-    proxy: { '/api': 'http://localhost:5000' },
-  },
+export default defineConfig(({ mode }) => {
+  const { VITE_API_URL, CLIENT_PORT } = loadEnv(mode, import.meta.dirname, ['VITE_', 'CLIENT_'])
+  if (!/^https?:\/\/[^/]+\/api\/?$/.test(VITE_API_URL)) {
+    throw new Error('Set VITE_API_URL to the server URL including /api')
+  }
+
+  return {
+    plugins: [react()],
+    server: { port: CLIENT_PORT ? Number(CLIENT_PORT) : undefined, strictPort: true },
+  }
 })

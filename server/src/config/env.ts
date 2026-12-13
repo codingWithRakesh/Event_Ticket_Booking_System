@@ -5,7 +5,8 @@ const port = z.coerce.number().int().min(1).max(65535);
 const secret = z.string().min(32);
 const settings = z
   .object({
-    PORT: port.default(5000),
+    PORT: port,
+    HOST: z.string().trim().min(1).optional(),
     CLIENT_URL: z
       .url({ protocol: /^https?$/ })
       .transform((value) => new URL(value).origin),

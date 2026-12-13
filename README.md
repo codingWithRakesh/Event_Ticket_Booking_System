@@ -1,6 +1,6 @@
 # Encore · Event Ticket Booking System
 
-[Repository](https://github.com/codingWithRakesh/Event_Ticket_Booking_System) · [Local setup](#local-setup) · [Screenshots](#screenshots) · [API](#api) · [Test report](#test-report) · [My AI Usage](#my-ai-usage)
+[Repository](https://github.com/codingWithRakesh/Event_Ticket_Booking_System) · [Local setup](#local-setup) · [Deployment](#deployment) · [Screenshots](#screenshots) · [API](#api) · [Test report](#test-report) · [My AI Usage](#my-ai-usage)
 
 Encore is a full-stack ticket booking application for general-admission events. Customers can search upcoming events, choose a quantity, track confirmation and cancel a booking before the event starts. Administrators can publish events, update capacity and review bookings.
 
@@ -23,13 +23,15 @@ npm --prefix server ci
 npm --prefix client ci
 ```
 
-### 2. Configure the server
+### 2. Configure the client and server
 
-Copy [server/.env.example](server/.env.example) to `server/.env` if it does not already exist. Keep your credentials in that ignored file. The client needs no environment file.
+Copy [client/.env.example](client/.env.example) to `client/.env` and [server/.env.example](server/.env.example) to `server/.env` if they do not already exist. Both files are ignored by Git. Keep credentials exclusively in the server file.
+
+In the client file, `VITE_API_URL=http://localhost:5000/api` is the public Axios base URL, including `/api`. The local Vite server uses `CLIENT_PORT=3000`. The table below covers the server file.
 
 | Variable | What to enter |
 | --- | --- |
-| `NODE_ENV`, `CLIENT_URL` | Keep `development` and `http://localhost:3000` for local use. The API defaults to port 5000. |
+| `NODE_ENV`, `PORT`, `CLIENT_URL` | For local use, set `development`, `5000` and `http://localhost:3000` respectively. `CLIENT_URL` is the browser origin allowed by CORS. |
 | `DATABASE_URL` | The pooled Neon PostgreSQL connection string including `sslmode=require`. The server verifies TLS and derives the direct host for migrations, seeding and isolated tests. |
 | `REDIS_URL` | The Upstash TCP URL in the form `rediss://default:PASSWORD@HOST:PORT`. Use the database password and percent-encode special characters. BullMQ needs the TCP endpoint. |
 | `JWT_SECRET`, `OTP_SECRET` | Two different random values of at least 32 characters each. Run the command below twice, once for each secret. |
@@ -68,7 +70,7 @@ cd client
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). [Vite](client/vite.config.js) forwards `/api` to `http://localhost:5000`. If you change either port, keep the proxy and `CLIENT_URL` aligned.
+Open [localhost:3000](http://localhost:3000). Axios calls the API directly. If you change `CLIENT_PORT`, update `CLIENT_URL` on the server. If you change the API's `PORT`, update `VITE_API_URL` in the client. Restart the affected processes after editing environment files.
 
 ### 5. Try a booking on an empty database
 
@@ -317,7 +319,32 @@ The client checks are `npm run lint` and `npm run build` in `client`. The screen
 
 For independent processes, build in `server`, then run `npm start`, `npm run worker:outbox`, `npm run worker:booking` and `npm run worker:email` in separate terminals. Use `npm run dev:api` for the API alone in watch mode. Stop unused workers to conserve free-tier resources. Monitor Redis memory, connections and traffic with `npm run cloud:check` and the Upstash dashboard.
 
-For deployment, keep the migration folder and journal alongside the server build, serve `client/dist` with an `index.html` fallback for browser routes and forward `/api` to Express. The bundled [Unsplash](https://unsplash.com/) covers are chosen by title because events have no image field.
+## Deployment
+
+Deploy the same repository as two projects. Replace the example hostnames below with the actual domains from your dashboards.
+
+| Platform | Root directory | Setting | Example value |
+| --- | --- | --- | --- |
+| Render | `server` | `CLIENT_URL` | `https://your-client.vercel.app` |
+| Vercel | `client` | `VITE_API_URL` | `https://your-server.onrender.com/api` |
+
+### Render web service
+
+1. Create a [Docker web service](https://render.com/docs/docker) from the repository. Set the root directory to `server`, use [Dockerfile](server/Dockerfile) at `./Dockerfile`, and leave Docker Command blank. Use `/` as the HTTP health check path.
+2. Set `NODE_ENV=production`, `CLIENT_URL`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `OTP_SECRET`, `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` in Render. Set the optional mail settings as needed. The image binds to `0.0.0.0` and respects [Render's PORT](https://render.com/docs/web-services#port-binding). Leave the local port and admin credentials out of the service settings.
+3. Before accepting traffic, run `npm run build` and `npm run migrate` from `server` against the target database. For a new database, run `npm run seed:admin` once with the admin settings. Skip seeding if the admin already exists. The image includes the migrations but does not automatically modify the schema on startup.
+4. Deploy and check `https://your-server.onrender.com/`. The [container launcher](server/src/container.ts) runs the API and all three workers. Overriding it with `npm start` would start only the API.
+
+**Email and background work on the free plan.** [Render Free](https://render.com/docs/free) blocks outbound SMTP on ports 25, 465 and 587. Gmail SMTP requires a paid instance on 465 or 587. Alternatively, use a provider that supports STARTTLS on a permitted port and set `SMTP_PORT` accordingly. Free services also spin down after 15 minutes without incoming traffic, pausing all workers until the service wakes.
+
+### Vercel frontend
+
+1. Import the repository with the root directory set to `client`. [vercel.json](client/vercel.json) builds the Vite project, serves `dist` and [routes direct visits to React pages](https://vercel.com/docs/frameworks/frontend/vite) through `index.html`.
+2. Set `VITE_API_URL` for the target environment before deploying. [Vite embeds public variables at build time](https://vite.dev/guide/env-and-mode), so redeploy after changing the URL. Never put server secrets in `VITE_*` variables.
+3. Confirm Render's `CLIENT_URL` matches the deployed frontend origin, including HTTPS. If the assigned domain differs, update Render and redeploy the server. This configuration allows one frontend origin. Preview domains need their own matching backend configuration.
+4. Refresh `/login` directly, check that events load, then verify registration email and a test booking. A successful health check alone does not verify the database, queues or SMTP.
+
+The bundled [Unsplash](https://unsplash.com/) covers are chosen by title because events have no image field.
 
 ## Current scope
 
